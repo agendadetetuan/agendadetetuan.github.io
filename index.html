@@ -49,9 +49,15 @@
     .btn:hover { opacity:.9; }
     .btn.main { background:var(--rojo); } .btn.tg { background:#229ED9; } .btn.wa { background:#25D366; }
     .tag { margin-top:38px; font-family:'Fraunces',serif; font-size:1.25rem; color:var(--rojo); font-weight:600; }
+    .next { text-align:left; margin-top:46px; }
+    .next h2 { font-family:'Fraunces',serif; font-size:1.35rem; margin-bottom:12px; }
+    .next ul { list-style:none; background:#fff; border:1.5px solid var(--borde); border-radius:14px; overflow:hidden; }
+    .next li a { display:flex; gap:14px; align-items:baseline; padding:13px 18px; color:var(--negro); text-decoration:none; border-bottom:1px solid var(--borde); }
+    .next li:last-child a { border-bottom:none; } .next li a:hover { background:#fff7f8; }
+    .when { flex-shrink:0; min-width:74px; font-size:.82rem; font-weight:700; color:var(--rojo); text-transform:uppercase; letter-spacing:.4px; } .what { font-weight:600; }
     footer { background:#fff; border-top:2px solid var(--borde); padding:20px 24px; text-align:center; font-size:.82rem; color:var(--gris); }
     footer a { color:var(--azul); }
-    @media (max-width:640px) { h1 { font-size:2rem; } .brand-name { font-size:1.5rem; } .btn { width:100%; justify-content:center; } }
+    @media (max-width:640px) { .next li a { flex-direction:column; gap:2px; } h1 { font-size:2rem; } .brand-name { font-size:1.5rem; } .btn { width:100%; justify-content:center; } }
   </style>
 </head>
 <body>
@@ -76,8 +82,29 @@
     <a class="btn wa" href="https://whatsapp.com/channel/0029VaES4k37tkj1KHDp232S" target="_blank" rel="noopener">Canal de WhatsApp</a>
   </div>
   <p class="tag">Una agenda del barrio para el barrio</p>
+  <section class="next" id="next-wrap" hidden>
+    <h2>Próximas actividades</h2>
+    <ul id="next"></ul>
+  </section>
 </main>
 
 <footer>Agenda de Tetuán · Tetuán, Madrid · <a href="/calendario/faq.html">Preguntas frecuentes</a> · <a href="/calendario/difunde.html">¡Ayuda a difundir!</a></footer>
+<script>
+(function(){
+  // Lee las actividades de la agenda (mismo dominio) y enseña las próximas
+  var DIAS=['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'], MESES=['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+  function evSlug(t){var s=(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,60).replace(/-+$/,'');return s||'evento';}
+  function evHash(id){var h=2166136261,s=String(id);for(var i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)>>>0;}return('00000000'+h.toString(16)).slice(-8).slice(0,6);}
+  fetch('/calendario/events.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(evs){
+    var today=new Date(); today.setHours(0,0,0,0);
+    var up=evs.filter(function(e){var d=new Date(e.datetime);return e.id&&e.title&&!isNaN(d)&&d>=today;}).sort(function(a,b){return new Date(a.datetime)-new Date(b.datetime);}).slice(0,6);
+    var ul=document.getElementById('next');
+    up.forEach(function(e){var d=new Date(e.datetime),li=document.createElement('li'),a=document.createElement('a'),w=document.createElement('span'),t=document.createElement('span');
+      a.href='/calendario/evento/'+evSlug(e.title)+'-'+evHash(e.id)+'/'; w.className='when'; w.textContent=DIAS[d.getDay()]+' '+d.getDate()+' '+MESES[d.getMonth()]; t.className='what'; t.textContent=e.title;
+      a.appendChild(w); a.appendChild(t); li.appendChild(a); ul.appendChild(li);});
+    if(up.length) document.getElementById('next-wrap').hidden=false;
+  }).catch(function(){});
+})();
+</script>
 </body>
 </html>
